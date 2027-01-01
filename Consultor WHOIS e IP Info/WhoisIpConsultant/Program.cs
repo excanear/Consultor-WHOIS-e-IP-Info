@@ -1,67 +1,12 @@
-using System.Text.Json;
+using System.Text;
 
-var whois = new WhoisClient();
-var ipinfo = new IpInfoClient();
-var dns = new DnsHelper();
+// Sem isto os acentos saem trocados no console do Windows. Pode falhar quando
+// não há console de verdade; nesse caso segue com a codificação padrão.
+try { Console.OutputEncoding = Encoding.UTF8; } catch (IOException) { }
 
-if (args.Length == 0)
-{
-    Console.WriteLine("Consultor WHOIS e IP Info - uso:\n  whois <dominio>\n  ip <endereco-ip>\n  dns <dominio>\n  rdap <endereco-ip>");
-    while (true)
-    {
-        Console.Write('\n');
-        Console.Write("comando> ");
-        var line = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(line)) continue;
-        if (line.Trim().ToLower() == "exit") break;
-        var parts = line.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0) continue;
-        var cmd = parts[0].ToLower();
-        var arg = parts.Length > 1 ? parts[1].Trim() : string.Empty;
-        await Execute(cmd, arg);
-    }
-}
-else
-{
-    var cmd = args[0].ToLower();
-    var arg = args.Length > 1 ? args[1] : string.Empty;
-    await Execute(cmd, arg);
-}
+var ipInfo = new IpInfoClient();
+var app = new App(new WhoisClient(ipInfo.GetDomainRdapAsync), ipInfo, new DnsHelper(), Console.Out, Console.Error);
 
-async Task Execute(string cmd, string arg)
-{
-    try
-    {
-        switch (cmd)
-        {
-            case "whois":
-                if (string.IsNullOrWhiteSpace(arg)) { Console.WriteLine("Use: whois <dominio>"); break; }
-                Console.WriteLine(await whois.QueryAsync(arg));
-                break;
-            case "ip":
-                if (string.IsNullOrWhiteSpace(arg)) { Console.WriteLine("Use: ip <endereco-ip>"); break; }
-                var geo = await ipinfo.GetGeoAsync(arg);
-                Console.WriteLine(JsonSerializer.Serialize(geo, new JsonSerializerOptions { WriteIndented = true }));
-                break;
-            case "rdap":
-                if (string.IsNullOrWhiteSpace(arg)) { Console.WriteLine("Use: rdap <endereco-ip>"); break; }
-                var rd = await ipinfo.GetRdapAsync(arg);
-                Console.WriteLine(rd);
-                break;
-            case "dns":
-                if (string.IsNullOrWhiteSpace(arg)) { Console.WriteLine("Use: dns <dominio>"); break; }
-                var a = await dns.GetARecordsAsync(arg);
-                var mx = await dns.GetMxRecordsAsync(arg);
-                Console.WriteLine("A records:\n" + string.Join('\n', a));
-                Console.WriteLine('\n' + "MX records:\n" + string.Join('\n', mx));
-                break;
-            default:
-                Console.WriteLine("Comando desconhecido: " + cmd);
-                break;
-        }
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine("Erro: " + ex.Message);
-    }
-}
+return args.Length == 0
+    ? await app.RunInteractiveAsync(Console.In)
+    : await app.ExecuteAsync(args[0], string.Join(' ', args.Skip(1)));

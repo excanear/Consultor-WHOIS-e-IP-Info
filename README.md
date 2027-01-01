@@ -1,102 +1,116 @@
 # Consultor WHOIS e IP Info (C#)
 
-Um projeto completo em .NET 6.0 para consultar informações WHOIS, geolocalização de IP, dados RDAP e registros DNS.
+[![CI](https://github.com/excanear/Consultor-WHOIS-e-IP-Info/actions/workflows/ci.yml/badge.svg)](https://github.com/excanear/Consultor-WHOIS-e-IP-Info/actions/workflows/ci.yml)
 
-## 🚀 Funcionalidades
+Ferramenta de linha de comando em .NET 8 para consultar WHOIS, geolocalização de IP, RDAP e DNS.
 
-- **WHOIS**: Consulta informações de domínios e IPs via protocolo WHOIS (porta 43)
-- **Geolocalização IP**: Consulta localização geográfica via ip-api.com
-- **RDAP**: Consulta dados RDAP (Registration Data Access Protocol) via rdap.org
-- **DNS**: Consulta registros A, MX e reverse PTR lookup
+## Comandos
 
-## 📋 Comandos Disponíveis
+| Comando | O que faz |
+|---|---|
+| `whois <dominio ou ip>` | Dados de registro de um domínio, IPv4 ou IPv6 |
+| `ip <endereco-ip>` | Geolocalização e provedor, via ip-api.com |
+| `rdap <ip ou dominio>` | Dados de registro em JSON, via rdap.org |
+| `dns <dominio>` | Registros A e MX |
+| `dns <endereco-ip>` | DNS reverso (PTR) |
+| `help` | Lista os comandos |
 
-- `whois <dominio>` — consulta WHOIS de um domínio ou IP
-- `ip <endereco-ip>` — consulta geolocalização via ip-api.com
-- `rdap <endereco-ip>` — consulta RDAP (rdap.org)
-- `dns <dominio>` — consulta registros A e MX
+Também são aceitas URLs (`whois https://google.com/busca`) e domínios com acento.
 
-## 🛠️ Como Usar
+## Como usar
 
-### Instalação e Build
+### Baixar pronto (Windows)
+
+Baixe o `WhoisIpConsultant.exe` na [página de releases](https://github.com/excanear/Consultor-WHOIS-e-IP-Info/releases/latest). Ele não precisa de instalação nem do .NET. Abra um terminal na pasta do arquivo e rode:
 
 ```powershell
-cd "c:\Users\Henry\OneDrive\Área de Trabalho\Consultor WHOIS e IP Info\WhoisIpConsultant"
-dotnet restore
+.\WhoisIpConsultant.exe whois google.com
+```
+
+Com dois cliques, ele abre no modo interativo. O `.exe` não tem assinatura digital, então o Windows pode mostrar um aviso do SmartScreen.
+
+### Compilar do código
+
+Você precisa do [.NET SDK 8](https://dotnet.microsoft.com/download/dotnet/8.0) ou mais novo e do Git.
+
+```powershell
+git clone https://github.com/excanear/Consultor-WHOIS-e-IP-Info.git
+cd "Consultor-WHOIS-e-IP-Info\Consultor WHOIS e IP Info\WhoisIpConsultant"
 dotnet build
 ```
 
-### Exemplos de Uso
+No Linux ou macOS, use `/` no lugar de `\` no caminho.
 
-**1. Consulta WHOIS:**
+### Exemplos
+
 ```powershell
 dotnet run -- whois google.com
+dotnet run -- whois bbc.co.uk
 dotnet run -- whois 8.8.8.8
-```
-
-**2. Geolocalização de IP:**
-```powershell
-dotnet run -- ip 8.8.8.8
 dotnet run -- ip 1.1.1.1
-```
-
-**3. Consulta RDAP:**
-```powershell
-dotnet run -- rdap 8.8.8.8
 dotnet run -- rdap 208.67.222.222
-```
-
-**4. Consulta DNS:**
-```powershell
-dotnet run -- dns google.com
+dotnet run -- rdap google.com
 dotnet run -- dns microsoft.com
+dotnet run -- dns 8.8.8.8
 ```
 
-**5. Modo Interativo:**
-```powershell
+### Modo interativo
+
+Rode sem argumentos e digite os comandos:
+
+```
 dotnet run
-```
-No modo interativo, digite os comandos diretamente:
-```
+
 comando> whois example.com
 comando> ip 8.8.8.8
-comando> dns google.com
 comando> exit
 ```
 
-## 🔧 Estrutura do Projeto
+### Uso em scripts
 
-- `Program.cs` - Interface CLI e modo interativo
-- `WhoisClient.cs` - Cliente WHOIS para consulta de domínios/IPs
-- `IpInfoClient.cs` - Cliente para geolocalização e RDAP
-- `DnsHelper.cs` - Helper para consultas DNS (A, MX, PTR)
+Os resultados vão para a saída padrão e os erros para a saída de erro. Códigos de saída:
 
-## 📦 Dependências
+| Código | Significado |
+|---|---|
+| 0 | A consulta foi respondida |
+| 1 | A consulta falhou |
+| 2 | Comando desconhecido ou sem argumento |
 
-- **.NET 6.0** (compatível com .NET 6.0.36)
-- **DnsClient 1.7.0** - Biblioteca para consultas DNS
+No `whois`, um domínio não registrado costuma sair com código 0: o servidor respondeu, e cada um escreve o "não encontrado" de um jeito.
 
-## ⚠️ Observações
+## Como funciona
 
-- **ip-api.com**: Serviço gratuito para geolocalização com limite de requisições
-- **WHOIS**: Suporte básico para TLDs comuns (.com, .net, .org, .br, .io)
-- **Timeouts**: Configurados para evitar travamentos em consultas lentas
-- **Encoding**: Suporte a UTF-8 para caracteres especiais
+- **WHOIS de domínio:** `.com`, `.net`, `.org`, `.br` e `.io` vão direto ao servidor do registro. Para os outros TLDs, o programa pergunta à IANA qual é o servidor. Vários TLDs (`.dev`, `.app`, `.uk`) não têm mais servidor WHOIS listado; nesses casos os dados vêm do RDAP, em JSON.
+- **WHOIS de IP:** começa na IANA e segue as indicações até o registro responsável (ARIN, RIPE, LACNIC etc.).
+- **Limite de tempo:** 15 segundos por servidor WHOIS ou consulta HTTP.
 
-## 🌟 Possíveis Melhorias
+## Limitações
 
-- Adicionar mais servidores WHOIS para TLDs específicos
-- Implementar cache local para consultas repetidas
-- Adicionar interface gráfica (WPF/Windows Forms)
-- Suporte a IPv6 completo
-- Exportação de resultados para JSON/CSV
-- Testes unitários automatizados
+- O ip-api.com é gratuito, tem limite de requisições e é consultado por HTTP, sem criptografia.
+- A consulta WHOIS usa a porta 43, que algumas redes corporativas bloqueiam. O comando `rdap` usa HTTPS e serve de alternativa.
+- Alguns TLDs não têm WHOIS nem RDAP públicos.
 
-## 📝 Status do Build
+## Estrutura
 
-✅ Build bem-sucedido com .NET 6.0  
-✅ Todas as funcionalidades testadas e funcionando  
-✅ Compatível com Windows PowerShell  
+Dentro de `Consultor WHOIS e IP Info/`:
 
----
-*Desenvolvido em C# - Novembro 2025*
+- `WhoisIpConsultant/`
+  - `Program.cs`: ponto de entrada
+  - `App.cs`: comandos e modo interativo
+  - `QueryTarget.cs`: validação do domínio ou IP digitado
+  - `WhoisClient.cs`: cliente WHOIS
+  - `IpInfoClient.cs`: geolocalização e RDAP
+  - `DnsHelper.cs`: consultas A, MX e PTR
+- `WhoisIpConsultant.Tests/`: testes automatizados, que não dependem da internet
+
+Para rodar os testes, a partir de `Consultor WHOIS e IP Info/`:
+
+```powershell
+dotnet test
+```
+
+## Possíveis melhorias
+
+- Cache local para consultas repetidas
+- Interface gráfica
+- Exportação para CSV
