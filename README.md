@@ -19,6 +19,18 @@ Também são aceitas URLs (`whois https://google.com/busca`) e domínios com ace
 
 ## Como usar
 
+### Baixar pronto (Windows)
+
+Baixe o `WhoisIpConsultant.exe` na [página de releases](https://github.com/excanear/Consultor-WHOIS-e-IP-Info/releases/latest). Ele não precisa de instalação nem do .NET. Abra um terminal na pasta do arquivo e rode:
+
+```powershell
+.\WhoisIpConsultant.exe whois google.com
+```
+
+Com dois cliques, ele abre no modo interativo. O `.exe` não tem assinatura digital, então o Windows pode mostrar um aviso do SmartScreen.
+
+### Compilar do código
+
 Você precisa do [.NET SDK 8](https://dotnet.microsoft.com/download/dotnet/8.0) ou mais novo e do Git.
 
 ```powershell
